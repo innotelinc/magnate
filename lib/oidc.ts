@@ -10,7 +10,7 @@ import type { NextRequest } from "next/server";
  * (falling back to AUTHENTIK_ADMIN_EMAIL, then the issuer admin account).
  *
  * Required env vars for SSO to be active:
- *   AUTHENTIK_ISSUER_URL    e.g. https://auth.cerulean.innotel.us/application/o/magnate-admin
+ *   AUTHENTIK_ISSUER_URL    e.g. https://auth.innotel.us/application/o/magnate-admin
  *   AUTHENTIK_CLIENT_ID
  *   AUTHENTIK_CLIENT_SECRET
  * Optional:

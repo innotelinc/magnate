@@ -116,7 +116,7 @@ const SERVICES: {
     name: "Cerulean",
     tag: "Identity & trust",
     text: "The auth and security stack behind every service above — one Cerulean login unlocks all Magnate-billed products. Included free with any membership.",
-    url: "https://auth.cerulean.innotel.us",
+    url: "https://auth.innotel.us",
     cta: "Sign in with Cerulean",
     Icon: ShieldIcon,
   },

@@ -4,7 +4,7 @@
 Drives the real authorization-code + PKCE flow against a live deployment:
 
     admin.magnate.innotel.us/api/auth/authentik/login
-      -> auth.cerulean.innotel.us   (Authentik runs its own auth flow)
+      -> auth.innotel.us   (Authentik runs its own auth flow)
       -> admin.magnate.innotel.us/api/auth/authentik/callback
       -> /admin                     (200, admin_session cookie)
 
@@ -102,7 +102,7 @@ class Config:
         parsed = urllib.parse.urlparse(self.issuer)
         self.idp = (
             f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme and parsed.netloc
-            else pick("AUTHENTIK_PUBLIC_URL", default="https://auth.cerulean.innotel.us").rstrip("/")
+            else pick("AUTHENTIK_PUBLIC_URL", default="https://auth.innotel.us").rstrip("/")
         )
         self.api = pick("AUTHENTIK_API_URL", default=self.idp).rstrip("/") + "/api/v3"
         self.token = pick("AUTHENTIK_BOOTSTRAP_TOKEN")
