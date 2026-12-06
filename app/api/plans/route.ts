@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { listPlansForService, listStorefrontPlans, planPublic } from "@/lib/plans";
+import {
+  getPlanBySlug,
+  listPlansForService,
+  listStorefrontPlans,
+  planPublic,
+} from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -30,8 +35,16 @@ export async function GET(req: Request) {
     ? listPlansForService(service)
     : listStorefrontPlans();
 
+  // `agentAddon` is the agents add-on, quoted with every list: a plan that
+  // does not include an agent can offer it (and say what an extra one costs)
+  // without any subscribe page hard-coding a price.
+  const agentAddon = getPlanBySlug("agents");
   return NextResponse.json(
-    { service: service || "generic", plans: plans.map(planPublic) },
+    {
+      service: service || "generic",
+      plans: plans.map(planPublic),
+      agentAddon: agentAddon ? planPublic(agentAddon) : null,
+    },
     { headers: CORS },
   );
 }

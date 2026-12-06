@@ -41,6 +41,14 @@ const planSchema = z.object({
     .regex(/^[a-z0-9-]*$/, "Billing unit must be a lowercase word (or empty).")
     .optional(),
   pricePerUnitCents: z.number().int().min(0).max(100000000).optional(),
+  // Voice agents. `agentsIncluded` is the agent a plan carries, and
+  // `agentAddonCents` is what each ADDITIONAL agent costs per month (more
+  // agents answer more calls at once); 0/0 means the plan sells the agents
+  // add-on instead. `timeConditions` lets the plan's agents run under the
+  // hours the subscriber sets.
+  agentsIncluded: z.number().int().min(0).max(100).optional().default(0),
+  agentAddonCents: z.number().int().min(0).max(100000000).optional().default(0),
+  timeConditions: z.boolean().optional().default(false),
 });
 
 async function unauthorized() {

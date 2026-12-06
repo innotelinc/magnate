@@ -38,6 +38,12 @@ db.exec(`
     highlighted INTEGER NOT NULL DEFAULT 0,
     active INTEGER NOT NULL DEFAULT 1,
     sort_order INTEGER NOT NULL DEFAULT 0,
+    -- Voice agents: the agent a plan includes, what each ADDITIONAL agent
+    -- costs per month, and whether the plan's agents may run under time
+    -- conditions (the hours an agent answers, and the hours it hands off).
+    agents_included INTEGER NOT NULL DEFAULT 0,
+    agent_addon_cents INTEGER NOT NULL DEFAULT 0,
+    time_conditions INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
@@ -315,6 +321,20 @@ export interface Plan {
   billing_unit: string;
   /** What one unit costs per month, in cents; 0 = no per-unit price set. */
   price_per_unit_cents: number;
+  /**
+   * Voice agents this plan includes, and what each ADDITIONAL agent costs per
+   * month (0 = the plan sells no agents). One included agent is the usual
+   * case: a phone line answers with its agent, and more agents answer more
+   * calls at once, so the next ones are the add-on, sold per agent.
+   */
+  agents_included: number;
+  agent_addon_cents: number;
+  /**
+   * 1 when the plan's agents may be put under time conditions — the hours an
+   * agent answers, and the hours it hands off. It applies to voice agents and
+   * to automation alike; 0 means the agents are always on.
+   */
+  time_conditions: number;
   /** The recurring Stripe Price for one unit, when the plan is sold per unit. */
   stripe_price_per_unit_id: string | null;
   /** Authentik paid-tier group for subscribers; null = PAID_GROUPS default. */
@@ -400,6 +420,12 @@ interface DefaultPlan {
   billing_unit?: string;
   /** What one unit costs, in cents (per session for a Sage plan). */
   price_per_unit_cents?: number;
+  /** Voice agents included with the plan (0 = none). */
+  agents_included?: number;
+  /** What each additional agent costs per month, in cents. */
+  agent_addon_cents?: number;
+  /** 1 when the plan's agents may run under time conditions. */
+  time_conditions?: number;
 }
 
 const DEFAULT_PLANS: DefaultPlan[] = [
@@ -461,14 +487,20 @@ const DEFAULT_PLANS: DefaultPlan[] = [
     // service="zeus": the Capstone voice-agents add-on is priced for (and sold
     // from) the Zeus funnel, not the generic storefront.
     service: "zeus",
-    description: "AI voice agent add-on — sold from the Zeus voice & PBX billing page.",
+    description:
+      "AI voice agents for a plan that does not include one: one agent answers your calls, and every extra agent is $49/month. Home or business — the add-on is sold per agent, so more agents handle more calls at once.",
     price_monthly_cents: 4900,
     price_yearly_cents: 49000,
     features: JSON.stringify([
+      "One AI voice agent answering your calls",
       "Inbound DID routing for voice agents",
-      "AI voice agent seat",
       "Workflow Studio access",
+      "Time conditions: the hours the agent answers",
+      "Extra agents $49/month each",
     ]),
+    agents_included: 1,
+    agent_addon_cents: 4900,
+    time_conditions: 1,
     // highlighted=2 marks an add-on plan: purchasable via /signup?plan=agents
     // but hidden from the storefront pricing grid (listStorefrontPlans).
     highlighted: 2,
@@ -518,7 +550,15 @@ const DEFAULT_PLANS: DefaultPlan[] = [
       "SMS messaging",
       "Voicemail with transcription & AI summaries",
       "Fax (send and receive)",
+      "One AI voice agent included",
+      "Extra agents $49/month each",
     ]),
+    // One agent answers the line, and every further agent is the add-on: Home
+    // is the one included agent; Business is more agents answering more calls
+    // at once, each at the add-on price. Time conditions are included on both.
+    agents_included: 1,
+    agent_addon_cents: 4900,
+    time_conditions: 1,
     highlighted: 0,
     sort_order: 99,
   },
@@ -675,12 +715,21 @@ function seedPlans() {
   // INSERT OR IGNORE keeps seeding idempotent even when multiple processes
   // (e.g. build workers) initialize the database at the same time.
   const insert = db.prepare(`
-    INSERT OR IGNORE INTO plans (name, slug, description, price_monthly_cents, price_yearly_cents, features, highlighted, sort_order, service, billing_unit, price_per_unit_cents)
-    VALUES (@name, @slug, @description, @price_monthly_cents, @price_yearly_cents, @features, @highlighted, @sort_order, @service, @billing_unit, @price_per_unit_cents)
+    INSERT OR IGNORE INTO plans (name, slug, description, price_monthly_cents, price_yearly_cents, features, highlighted, sort_order, service, billing_unit, price_per_unit_cents,
+       agents_included, agent_addon_cents, time_conditions)
+    VALUES (@name, @slug, @description, @price_monthly_cents, @price_yearly_cents, @features, @highlighted, @sort_order, @service, @billing_unit, @price_per_unit_cents,
+       @agents_included, @agent_addon_cents, @time_conditions)
   `);
   const tx = db.transaction(() => {
     for (const plan of DEFAULT_PLANS) {
-      insert.run({ billing_unit: "", price_per_unit_cents: 0, ...plan });
+      insert.run({
+        billing_unit: "",
+        price_per_unit_cents: 0,
+        agents_included: 0,
+        agent_addon_cents: 0,
+        time_conditions: 0,
+        ...plan,
+      });
     }
   });
   try {
@@ -723,12 +772,21 @@ function seedMissingDefaultPlans() {
   // a row that exists: prices and copy edited in the master dashboard stay
   // authoritative. Idempotent, so it runs on every boot.
   const insert = db.prepare(`
-    INSERT OR IGNORE INTO plans (name, slug, description, price_monthly_cents, price_yearly_cents, features, highlighted, sort_order, service, billing_unit, price_per_unit_cents)
-    VALUES (@name, @slug, @description, @price_monthly_cents, @price_yearly_cents, @features, @highlighted, @sort_order, @service, @billing_unit, @price_per_unit_cents)
+    INSERT OR IGNORE INTO plans (name, slug, description, price_monthly_cents, price_yearly_cents, features, highlighted, sort_order, service, billing_unit, price_per_unit_cents,
+       agents_included, agent_addon_cents, time_conditions)
+    VALUES (@name, @slug, @description, @price_monthly_cents, @price_yearly_cents, @features, @highlighted, @sort_order, @service, @billing_unit, @price_per_unit_cents,
+       @agents_included, @agent_addon_cents, @time_conditions)
   `);
   const tx = db.transaction(() => {
     for (const plan of DEFAULT_PLANS) {
-      insert.run({ billing_unit: "", price_per_unit_cents: 0, ...plan });
+      insert.run({
+        billing_unit: "",
+        price_per_unit_cents: 0,
+        agents_included: 0,
+        agent_addon_cents: 0,
+        time_conditions: 0,
+        ...plan,
+      });
     }
   });
   try {
@@ -815,9 +873,56 @@ function addPlanAuthentikGroup() {
   }
 }
 
+/**
+ * Voice agents on plans.
+ *
+ * `agents_included` is the agent a plan carries (a phone line's agent);
+ * `agent_addon_cents` is what each ADDITIONAL agent costs per month, because
+ * more agents answer more calls at once; `time_conditions` is 1 when the
+ * plan's agents may run under time conditions (the hours an agent answers and
+ * the hours it hands off), in voice and in automation alike. 0 means the plan
+ * sells no agents.
+ */
+function addPlanAgentColumns() {
+  const columns = db.prepare("PRAGMA table_info(plans)").all() as Array<{ name: string }>;
+  const add: Array<[string, string]> = [
+    ["agents_included", "INTEGER NOT NULL DEFAULT 0"],
+    ["agent_addon_cents", "INTEGER NOT NULL DEFAULT 0"],
+    ["time_conditions", "INTEGER NOT NULL DEFAULT 0"],
+  ];
+  for (const [name, ddl] of add) {
+    if (columns.some((c) => c.name === name)) continue;
+    try {
+      db.prepare(`ALTER TABLE plans ADD COLUMN ${name} ${ddl}`).run();
+    } catch {
+      // Another build worker migrated first — nothing to do.
+    }
+  }
+}
+
+/**
+ * Give the two plans that carry agents their agent terms once. Only a row
+ * that has never been configured (all three columns at 0) is touched, so a
+ * number the dashboard set is never overwritten.
+ */
+function backfillPlanAgentTerms() {
+  const update = db.prepare(
+    `UPDATE plans SET agents_included = 1, agent_addon_cents = 4900, time_conditions = 1
+     WHERE slug = ? AND agents_included = 0 AND agent_addon_cents = 0 AND time_conditions = 0`,
+  );
+  try {
+    update.run("phone");
+    update.run("agents");
+  } catch {
+    // A concurrent worker won the race — the values are the same.
+  }
+}
+
 seedPlans();
 seedMissingDefaultPlans();
 seedTenant();
 backfillPlanServices();
 addPlanAuthentikGroup();
+addPlanAgentColumns();
+backfillPlanAgentTerms();
 backfillReferralCodes();

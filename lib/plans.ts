@@ -127,6 +127,12 @@ export function planPublic(plan: Plan) {
     features: parseFeatures(plan),
     highlighted: plan.highlighted === 1,
     addon: plan.highlighted === 2,
+    // Voice agents, in the words a subscribe page quotes: the agent the plan
+    // includes, what each additional agent costs (more agents handle more
+    // calls at once), and whether time conditions may be turned on.
+    agentsIncluded: plan.agents_included ?? 0,
+    agentAddonCents: plan.agent_addon_cents ?? 0,
+    timeConditions: plan.time_conditions === 1,
     active: Boolean(plan.active),
     service: plan.service || "generic",
   };
@@ -149,13 +155,19 @@ interface PlanInput {
   billingUnit?: string;
   /** What one unit costs per month, in cents; 0 = no per-unit price set. */
   pricePerUnitCents?: number;
+  /** Voice agents the plan includes (0 = sold as the add-on instead). */
+  agentsIncluded?: number;
+  /** What each additional agent costs per month, in cents. */
+  agentAddonCents?: number;
+  /** Whether the plan's agents may run under time conditions. */
+  timeConditions?: boolean;
 }
 
 export function createPlan(input: PlanInput): Plan {
   const info = db
     .prepare(
-      `INSERT INTO plans (name, slug, description, price_monthly_cents, price_yearly_cents, features, highlighted, active, sort_order, service, billing_unit, price_per_unit_cents)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO plans (name, slug, description, price_monthly_cents, price_yearly_cents, features, highlighted, active, sort_order, service, billing_unit, price_per_unit_cents, agents_included, agent_addon_cents, time_conditions)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       input.name,
@@ -170,6 +182,9 @@ export function createPlan(input: PlanInput): Plan {
       input.service ?? "generic",
       (input.billingUnit ?? "").trim(),
       input.pricePerUnitCents ?? 0,
+      input.agentsIncluded ?? 0,
+      input.agentAddonCents ?? 0,
+      input.timeConditions ? 1 : 0,
     );
   return getPlanById(Number(info.lastInsertRowid))!;
 }
@@ -193,7 +208,8 @@ export function updatePlan(
     `UPDATE plans SET
        name = ?, slug = ?, description = ?, price_monthly_cents = ?, price_yearly_cents = ?,
        features = ?, highlighted = ?, active = ?, sort_order = ?, service = ?,
-       billing_unit = ?, price_per_unit_cents = ?
+       billing_unit = ?, price_per_unit_cents = ?,
+       agents_included = ?, agent_addon_cents = ?, time_conditions = ?
      WHERE id = ?`,
   ).run(
     input.name ?? existing.name,
@@ -210,6 +226,13 @@ export function updatePlan(
       ? input.billingUnit.trim()
       : billingUnitOf(existing),
     input.pricePerUnitCents ?? existing.price_per_unit_cents ?? 0,
+    input.agentsIncluded ?? existing.agents_included ?? 0,
+    input.agentAddonCents ?? existing.agent_addon_cents ?? 0,
+    input.timeConditions !== undefined
+      ? input.timeConditions
+        ? 1
+        : 0
+      : existing.time_conditions ?? 0,
     id,
   );
   return getPlanById(id);

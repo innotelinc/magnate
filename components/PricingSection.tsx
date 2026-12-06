@@ -22,6 +22,12 @@ export interface PublicPlan {
   perUnit?: boolean;
   addon?: boolean;
   active?: boolean;
+  /** The voice agents the plan includes (0 = offered as the add-on). */
+  agentsIncluded?: number;
+  /** What each additional agent costs per month, in cents. */
+  agentAddonCents?: number;
+  /** Whether the plan's agents may run under time conditions. */
+  timeConditions?: boolean;
 }
 
 export default function PricingSection({
@@ -143,6 +149,31 @@ export default function PricingSection({
                 {plan.description && (
                   <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
                     {plan.description}
+                  </p>
+                )}
+
+                {!!plan.agentsIncluded && (
+                  <p className="mt-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                    {plan.agentsIncluded === 1
+                      ? "1 AI voice agent included"
+                      : `${plan.agentsIncluded} AI voice agents included`}
+                    {!!plan.agentAddonCents && (
+                      <span className="font-normal text-zinc-600 dark:text-zinc-400">
+                        {" "}· extra agents $
+                        {(plan.agentAddonCents / 100).toFixed(0)}/mo each
+                      </span>
+                    )}
+                  </p>
+                )}
+                {plan.addon && (
+                  <p className="mt-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                    Per agent — more agents handle more calls at once
+                  </p>
+                )}
+                {!!plan.timeConditions && (
+                  <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                    Time conditions included — the agent answers inside the
+                    hours you set.
                   </p>
                 )}
 
