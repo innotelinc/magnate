@@ -25,7 +25,7 @@ const SERVICE_PITCH: Record<
     lead: "let's get you talking.",
     sub: "Add AI voice agents to your Zeus number — they answer your calls, take messages and route callers. Billed monthly with your phone plan, on one bill.",
     back: "Back to Zeus plans",
-    backHref: "https://subscribe.zeus.innotel.us",
+    backHref: "https://subscribe.innotel.us/zeus.html",
   },
   monarch: {
     lead: "let's get you streaming.",
@@ -37,13 +37,13 @@ const SERVICE_PITCH: Record<
     lead: "let's name your preview.",
     sub: "Hold your own address under genie.innotel.us — acme.genie.innotel.us — and route it to a preview server in your Genie workspace. Billed monthly, cancel anytime.",
     back: "Back to Genie plans",
-    backHref: "https://subscribe.genie.innotel.us",
+    backHref: "https://subscribe.innotel.us/genie.html",
   },
   atlas: {
     lead: "let's get you building.",
     sub: "Your own repositories, reviews and CI on the ecosystem's Atlas forge. Billed per class, monthly — add or drop a class any time.",
     back: "Back to Atlas plans",
-    backHref: "https://subscribe.atlas.innotel.us",
+    backHref: "https://subscribe.innotel.us/atlas.html",
   },
 };
 

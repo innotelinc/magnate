@@ -67,7 +67,7 @@ function href(service: string, plan: PublicPlan): string {
   if (service === "sage") return "/sage";
   if (service === "generic") return `/signup?plan=${encodeURIComponent(plan.slug)}`;
   return plan.perUnit
-    ? `https://subscribe.${service}.innotel.us`
+    ? `https://subscribe.innotel.us/${service}.html`
     : `/signup?plan=${encodeURIComponent(plan.slug)}`;
 }
 
