@@ -176,6 +176,26 @@ export default function CatalogSection({
                         </ul>
                       )}
 
+                      {!!plan.agentsIncluded && (
+                        <p className="mt-4 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                          {plan.agentsIncluded === 1
+                            ? "1 AI voice agent included"
+                            : `${plan.agentsIncluded} AI voice agents included`}
+                          <span className="font-normal text-zinc-600 dark:text-zinc-400">
+                            {" "}·{" "}
+                            {plan.agentAddonCents
+                              ? `extra agents $${(plan.agentAddonCents / 100).toFixed(0)}/mo each`
+                              : "extra agents free"}
+                          </span>
+                        </p>
+                      )}
+                      {!!plan.timeConditions && (
+                        <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                          Time conditions included — the agent answers inside the
+                          hours you set.
+                        </p>
+                      )}
+
                       <Link
                         href={href(group.service, plan)}
                         className="mt-6 rounded-xl bg-zinc-950 py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"

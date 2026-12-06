@@ -157,12 +157,12 @@ export default function PricingSection({
                     {plan.agentsIncluded === 1
                       ? "1 AI voice agent included"
                       : `${plan.agentsIncluded} AI voice agents included`}
-                    {!!plan.agentAddonCents && (
-                      <span className="font-normal text-zinc-600 dark:text-zinc-400">
-                        {" "}· extra agents $
-                        {(plan.agentAddonCents / 100).toFixed(0)}/mo each
-                      </span>
-                    )}
+                    <span className="font-normal text-zinc-600 dark:text-zinc-400">
+                      {" "}·{" "}
+                      {plan.agentAddonCents
+                        ? `extra agents $${(plan.agentAddonCents / 100).toFixed(0)}/mo each`
+                        : "extra agents free"}
+                    </span>
                   </p>
                 )}
                 {plan.addon && (
