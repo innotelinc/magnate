@@ -40,6 +40,12 @@ interface Plan {
   addon: boolean;
   active: boolean;
   service: string;
+  /** The AI voice agent a plan carries; 0 sells the agents add-on instead. */
+  agentsIncluded: number;
+  /** What each ADDITIONAL agent costs per month, in cents; 0 = no extra charge. */
+  agentAddonCents: number;
+  /** True when the plan's agents answer under the hours the subscriber sets. */
+  timeConditions: boolean;
 }
 
 /**
@@ -248,6 +254,20 @@ function PlanEditor({
   const [isAddon, setIsAddon] = useState(initial?.addon ?? false);
   const [highlighted, setHighlighted] = useState(initial?.highlighted ?? false);
   const [active, setActive] = useState(initial?.active ?? true);
+  // Voice agents are sold with the plan: `agentsIncluded` is the agent it
+  // carries, and `agentAddon` is what every agent after that one costs per
+  // month. 0 extra keeps them free — nothing meters agent usage yet.
+  const [agentsIncluded, setAgentsIncluded] = useState(
+    String(initial?.agentsIncluded ?? 0),
+  );
+  const [agentAddon, setAgentAddon] = useState(
+    initial && initial.agentAddonCents > 0
+      ? String(initial.agentAddonCents / 100)
+      : "",
+  );
+  const [timeConditions, setTimeConditions] = useState(
+    initial?.timeConditions ?? false,
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -270,6 +290,9 @@ function PlanEditor({
       service,
       billingUnit: billingUnit.trim().toLowerCase(),
       pricePerUnitCents: Math.round(parseFloat(perUnitPrice || "0") * 100),
+      agentsIncluded: Math.max(0, Math.round(Number(agentsIncluded || "0"))),
+      agentAddonCents: Math.round(parseFloat(agentAddon || "0") * 100),
+      timeConditions,
     };
     setSaving(true);
     try {
@@ -342,6 +365,51 @@ function PlanEditor({
             unused.
           </p>
         </div>
+        <div>
+          <label className="mb-1 block text-xs text-zinc-600 dark:text-zinc-400">
+            AI voice agents included
+          </label>
+          <input
+            className={inputCls}
+            type="number"
+            min="0"
+            step="1"
+            value={agentsIncluded}
+            onChange={(e) => setAgentsIncluded(e.target.value)}
+            placeholder="1"
+          />
+          <p className="mt-1 text-xs text-zinc-500">
+            The agent every subscriber on this plan gets; 0 sells the AI Agents
+            add-on instead.
+          </p>
+        </div>
+        <div>
+          <label className="mb-1 block text-xs text-zinc-600 dark:text-zinc-400">
+            Price per extra agent, monthly ($)
+          </label>
+          <input
+            className={inputCls}
+            type="number"
+            min="0"
+            step="0.01"
+            value={agentAddon}
+            onChange={(e) => setAgentAddon(e.target.value)}
+            placeholder="0"
+          />
+          <p className="mt-1 text-xs text-zinc-500">
+            0 keeps the extra agents free: more agents answer more calls at once,
+            and nothing meters how much they are used.
+          </p>
+        </div>
+        <label className="flex cursor-pointer items-center gap-2 text-sm text-zinc-800 dark:text-zinc-300">
+          <input
+            type="checkbox"
+            checked={timeConditions}
+            onChange={(e) => setTimeConditions(e.target.checked)}
+            className="h-4 w-4 accent-indigo-500"
+          />
+          Time conditions
+        </label>
         <div className="sm:col-span-2">
           <label className="mb-1 block text-xs text-zinc-600 dark:text-zinc-400">
             Features (one per line)
