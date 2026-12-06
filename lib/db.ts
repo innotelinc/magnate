@@ -496,10 +496,12 @@ const DEFAULT_PLANS: DefaultPlan[] = [
       "Inbound DID routing for voice agents",
       "Workflow Studio access",
       "Time conditions: the hours the agent answers",
-      "Extra agents $49/month each",
+      "Extra agents free — more agents answer more calls",
     ]),
+    // The extra agents are free for now: nothing meters how much an agent
+    // is used yet, so the plan quotes no per-agent price.
     agents_included: 1,
-    agent_addon_cents: 4900,
+    agent_addon_cents: 0,
     time_conditions: 1,
     // highlighted=2 marks an add-on plan: purchasable via /signup?plan=agents
     // but hidden from the storefront pricing grid (listStorefrontPlans).
@@ -551,13 +553,15 @@ const DEFAULT_PLANS: DefaultPlan[] = [
       "Voicemail with transcription & AI summaries",
       "Fax (send and receive)",
       "One AI voice agent included",
-      "Extra agents $49/month each",
+      "Extra agents free — more agents answer more calls",
     ]),
     // One agent answers the line, and every further agent is the add-on: Home
     // is the one included agent; Business is more agents answering more calls
     // at once, each at the add-on price. Time conditions are included on both.
+    // The extra agents are free for now: nothing meters how much an agent
+    // is used yet, so the plan quotes no per-agent price.
     agents_included: 1,
-    agent_addon_cents: 4900,
+    agent_addon_cents: 0,
     time_conditions: 1,
     highlighted: 0,
     sort_order: 99,
