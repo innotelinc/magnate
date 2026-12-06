@@ -116,7 +116,7 @@ export default function CatalogSection({
                 </h3>
                 {group.service !== "generic" && (
                   <a
-                    href={`https://subscribe.${group.service}.innotel.us`}
+                    href={`https://subscribe.innotel.us/${group.service}.html`}
                     className="inline-flex items-center gap-1 text-sm text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-500 dark:hover:text-white"
                   >
                     {label(group.service)} page
